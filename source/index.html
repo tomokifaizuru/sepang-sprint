@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Sepang Sprint</title>
+<link rel="manifest" href="../manifest.webmanifest"><link rel="icon" href="../icon-192.png"><link rel="apple-touch-icon" href="../icon-square.png">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Sepang Sprint"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#c8102e">
 <meta name="claude:search" content="A 3D open-wheel racing game set on the Sepang circuit in Malaysia, seen from the driver's cockpit. Race nine rivals or chase your own ghost in a time trial, then watch the replay from trackside TV, helicopter and onboard cameras, at sunset, midday or in a monsoon. Keyboard, gamepad and touch controls. A Formula-style racing simulator.">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700;800&display=swap">
@@ -37,6 +39,7 @@ legend{padding:0 0 5px;font-size:16px}
 </style>
 <main id="menu" hidden>
 <div><h1>Sepang Sprint</h1><p>5.5 km, 15 turns, one humid evening.</p></div>
+<p class="keys2" id="ios" hidden>For full screen on iPhone: tap Share, then <b>Add to Home Screen</b>, and open the game from there.</p>
 <button id="online">Race friends online</button>
 <fieldset><legend>Session</legend><div class="seg" data-k="mode"><button data-v="race">Race</button><button data-v="tt">Time trial</button></div></fieldset>
 <fieldset id="lapsF"><legend>Laps</legend><div class="seg" data-k="laps"><button data-v="1">1</button><button data-v="3">3</button><button data-v="5">5</button><button data-v="10">10</button></div></fieldset>
@@ -93,7 +96,7 @@ legend{padding:0 0 5px;font-size:16px}
 <div id="spd"><div><b id="kmh">0</b><span>km/h</span><em id="gear">N</em></div><div class="bar" title="Battery"><i id="bat"></i></div></div>
 <div id="msg" role="status"></div><div id="lights" hidden><i></i><i></i><i></i><i></i><i></i></div>
 <div id="touch" hidden><div id="pad"><i></i><span>Slide to steer</span></div><button id="tL" aria-label="Steer left">Left</button><button id="tR" aria-label="Steer right">Right</button><button id="tB">Brake</button><button id="tG">Gas</button><button id="tO">Boost</button></div>
-<div id="btns"><button id="bP">Pause</button><button id="bC">Camera</button><button id="bR">Reset</button></div>
+<div id="btns"><button id="bP">Pause</button><button id="bC">Camera</button><button id="bF" aria-label="Full screen" hidden>Full</button><button id="bR">Reset</button></div>
 </div>
 <style>
 #rep{position:fixed;inset:auto 0 0 0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:#c8102ef0;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -141,6 +144,7 @@ body.fin #touch,body.fin #btns{display:none}
 }
 </style>
 <style>
+#ios{font-size:15px}@media(max-height:560px){#ios{grid-column:1/-1}.t.nofs #top{left:36%}}
 #online{min-height:48px;border:2px solid #fff;border-radius:4px;background:none;font-weight:700;font-size:19px;flex:none}
 #net{position:fixed;inset:0;background:#1a0a0db3;display:grid;place-items:center;padding:12px max(12px,env(safe-area-inset-left))}
 #netc{background:var(--red);padding:20px 24px;border-radius:6px;width:min(480px,100%);max-height:100%;overflow:auto;touch-action:pan-y;display:flex;flex-direction:column;gap:11px}
@@ -719,7 +723,12 @@ function recol(){buildPlayer();setup();menuUI()}
 addEventListener('keydown',e=>{if(e.target.matches?.('input[type=color],#net *')||!$('net').hidden)return;if(state==='replay'&&e.code==='Space'&&e.target.matches?.('button'))e.target.blur();if(state!=='menu'&&/^(Arrow|Space)/.test(e.code)&&$('over').hidden)e.preventDefault();if(e.repeat)return;keys[e.code]=1;if(state==='menu'){if(e.code==='Enter'&&e.target===document.body)start();return}if(state==='replay'){if(e.code==='KeyC')repCam();if(e.code==='KeyN')repCar(1);if(e.code==='Space'){R.play=!R.play;if(R.play&&R.t>=(REC.length-1)/20-.06)R.t=0;repUI()}if(e.code==='ArrowLeft'||e.code==='ArrowRight')R.t=clamp(R.t+(e.code==='ArrowLeft'?-5:5),0,(REC.length-1)/20-.06);if(e.code==='Escape')closeReplay();if(e.code!=='KeyM')return}if(state==='over')return;if(e.code==='KeyC')nextView();if(e.code==='KeyR')reset();if(e.code==='KeyP'||e.code==='Escape')pause();if(e.code==='KeyM'){S.mute=!S.mute;store.set('settings',S);say(S.mute?'Sound off':'Sound on',1)}});
 addEventListener('keyup',e=>keys[e.code]=0);addEventListener('blur',()=>{for(const k in keys)keys[k]=0});document.addEventListener('visibilitychange',()=>{if(document.hidden){if(!NET.race)if(state==='race'||state==='grid')pause();if(state==='replay'){R.play=false;repUI()}AC?.suspend()}else AC?.resume()});
 for(const i of['tL','tR','tG','tB','tO']){const b=$(i),f=v=>e=>{e.preventDefault();keys[i]=v;b.classList.toggle('on',!!v);if(v)try{b.setPointerCapture(e.pointerId)}catch{}};b.addEventListener('pointerdown',f(1));for(const t of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(t,f(0))}
-$('online').onclick=netOpen;$('online').hidden=!window.Peer;$('go').onclick=()=>{start();if(isTouch)try{document.documentElement.requestFullscreen?.({navigationUI:'hide'}).then(()=>screen.orientation?.lock?.('landscape')).catch(()=>{})}catch{}};$('rPlay').onclick=()=>{R.play=!R.play;if(R.play&&R.t>=(REC.length-1)/20-.06)R.t=0;repUI()};$('rRate').onclick=()=>{R.rate={1:.5,.5:.25,.25:2,2:1}[R.rate];repUI()};$('rCam').onclick=repCam;$('rPrev').onclick=()=>repCar(-1);$('rNext').onclick=()=>repCar(1);$('rExit').onclick=closeReplay;$('rBar').oninput=e=>{R.t=e.target.value/1000*((REC.length-1)/20-.06)};$('bP').onclick=()=>pause();$('bR').onclick=e=>{reset();e.target.blur()};$('bC').onclick=e=>{nextView();e.target.blur()};addEventListener('contextmenu',e=>{if(state!=='menu')e.preventDefault()});addEventListener('resize',()=>resize());
+$('online').onclick=netOpen;$('online').hidden=!window.Peer;$('go').onclick=start;
+// phones: any button that starts or joins a race also goes full screen and turns sideways
+const fsEl=document.documentElement,fsReq=fsEl.requestFullscreen||fsEl.webkitRequestFullscreen,fsNow=()=>document.fullscreenElement||document.webkitFullscreenElement||matchMedia('(display-mode:fullscreen),(display-mode:standalone)').matches||navigator.standalone;
+const goFull=()=>{if(!isTouch||!fsReq||fsNow())return;try{Promise.resolve(fsReq.call(fsEl,{navigationUI:'hide'})).then(()=>screen.orientation?.lock?.('landscape')).catch(()=>{})}catch{}};
+const fsUI=()=>{const n=!isTouch||fsNow();$('bF').hidden=n||!fsReq;$('ios').hidden=n||!!fsReq;document.body.classList.toggle('nofs',!$('bF').hidden)};
+addEventListener('click',e=>{if(e.target.closest?.('#go,#nNew,#nJoin,#nGo,#bF'))goFull()},true);for(const t of['fullscreenchange','webkitfullscreenchange'])document.addEventListener(t,()=>{fsUI();setTimeout(resize,150)});fsUI();$('rPlay').onclick=()=>{R.play=!R.play;if(R.play&&R.t>=(REC.length-1)/20-.06)R.t=0;repUI()};$('rRate').onclick=()=>{R.rate={1:.5,.5:.25,.25:2,2:1}[R.rate];repUI()};$('rCam').onclick=repCam;$('rPrev').onclick=()=>repCar(-1);$('rNext').onclick=()=>repCar(1);$('rExit').onclick=closeReplay;$('rBar').oninput=e=>{R.t=e.target.value/1000*((REC.length-1)/20-.06)};$('bP').onclick=()=>pause();$('bR').onclick=e=>{reset();e.target.blur()};$('bC').onclick=e=>{nextView();e.target.blur()};addEventListener('contextmenu',e=>{if(state!=='menu')e.preventDefault()});addEventListener('resize',()=>resize());
 let last=0,acc=0,slow=0,cnt=0;
 function tick(dt){netTick(dt);U.time.value=(U.time.value+dt*(state==='replay'?(R.play?R.rate:0):1))%2000;let sp=dt;if(state==='replay')sp=repTick(dt);else if(state!=='pause'&&state!=='menu'){acc=min(acc+dt,.1);while(acc>=1/120){step(1/120);acc-=1/120}if(state==='done'&&(fin-=dt)<0)results()}
  for(const c of cars)place(c.m,c.x,c.z,c.h,c,state==='pause'||state==='menu'?0:sp);
